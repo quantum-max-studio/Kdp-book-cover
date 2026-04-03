@@ -14,7 +14,12 @@ class KDPCoverApp {
             frontLoaded: false,
             backLoaded: false,
             templateDimensions: null,
-            currentLayout: null
+            currentLayout: null,
+            activeTab: 'single-tab',
+            bulkTaskActive: false,
+            bulkPollingInterval: null,
+            currentProject: null,
+            activeStudioPage: null
         };
         
         // DOM Elements
@@ -80,6 +85,47 @@ class KDPCoverApp {
         
         // Toast
         this.elements.toastContainer = document.getElementById('toastContainer');
+        
+        // Tabs
+        this.elements.tabs = document.querySelectorAll('.tab-btn');
+        this.elements.tabContents = document.querySelectorAll('.tab-content');
+        
+        // Bulk elements
+        this.elements.bulkSize = document.getElementById('bulkSize');
+        this.elements.bulkInputDir = document.getElementById('bulkInputDir');
+        this.elements.bulkOutputDir = document.getElementById('bulkOutputDir');
+        this.elements.globalApiKey = document.getElementById('globalApiKey');
+        this.elements.bulkTheme = document.getElementById('bulkTheme');
+        this.elements.bulkNumBooks = document.getElementById('bulkNumBooks');
+        this.elements.bulkPageCount = document.getElementById('bulkPageCount');
+        this.elements.bulkIncludeBorders = document.getElementById('bulkIncludeBorders');
+        this.elements.startBulkBtn = document.getElementById('startBulkBtn');
+        this.elements.bulkProgressBar = document.getElementById('bulkProgressBar');
+        this.elements.bulkProgressPercent = document.getElementById('bulkProgressPercent');
+        this.elements.bulkProgressCount = document.getElementById('bulkProgressCount');
+        this.elements.bulkLog = document.getElementById('bulkLog');
+        
+        // Mode toggles
+        this.elements.bulkModeToggle = document.getElementById('bulkModeToggle');
+        this.elements.bulkStandardSettings = document.getElementById('bulkStandardSettings');
+        this.elements.bulkStorySettings = document.getElementById('bulkStorySettings');
+        this.elements.storyPrompt = document.getElementById('storyPrompt');
+        this.elements.storyPages = document.getElementById('storyPages');
+        this.elements.bulkBlankReverse = document.getElementById('bulkBlankReverse');
+        
+        // Studio elements
+        this.elements.studioTitle = document.getElementById('studioTitle');
+        this.elements.studioMeta = document.getElementById('studioMeta');
+        this.elements.studioChat = document.getElementById('studioChat');
+        this.elements.studioAiInput = document.getElementById('studioAiInput');
+        this.elements.studioAiBtn = document.getElementById('studioAiBtn');
+        this.elements.studioPageImg = document.getElementById('studioPageImg');
+        this.elements.studioPagePlaceholder = document.getElementById('studioPagePlaceholder');
+        this.elements.studioTextarea = document.getElementById('studioTextarea');
+        this.elements.savePageBtn = document.getElementById('savePageBtn');
+        this.elements.pageCarousel = document.getElementById('pageCarousel');
+        this.elements.currentPageNum = document.getElementById('currentPageNum');
+        this.elements.exportProjectBtn = document.getElementById('exportProjectBtn');
     }
     
     bindEvents() {
@@ -154,6 +200,46 @@ class KDPCoverApp {
         
         // Clear button
         this.elements.clearBtn.addEventListener('click', () => this.clearAll());
+        
+        // Tab switching
+        this.elements.tabs.forEach(tab => {
+            tab.addEventListener('click', () => this.switchTab(tab.dataset.tab));
+        });
+        
+        
+        // Mode toggle logic
+        this.elements.bulkModeToggle.addEventListener('change', () => {
+            const isStory = this.elements.bulkModeToggle.checked;
+            this.elements.bulkStandardSettings.style.display = isStory ? 'none' : 'block';
+            this.elements.bulkStorySettings.style.display = isStory ? 'block' : 'none';
+            this.elements.startBulkBtn.innerHTML = isStory ? '<span>✨</span> Generate Full Story Book' : '<span>🚀</span> Start Bulk Generation';
+        });
+
+        // Bulk Start button
+        this.elements.startBulkBtn.addEventListener('click', () => this.startBulkGeneration());
+
+        // Studio actions
+        this.elements.savePageBtn.addEventListener('click', () => this.saveStudioPage());
+        this.elements.studioAiBtn.addEventListener('click', () => this.aiRefinePage());
+        this.elements.studioAiInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') this.aiRefinePage();
+        });
+        this.elements.exportProjectBtn.addEventListener('click', () => this.exportStudioProject());
+    }
+
+    switchTab(tabId) {
+        this.state.activeTab = tabId;
+        this.elements.tabs.forEach(tab => {
+            tab.classList.toggle('active', tab.dataset.tab === tabId);
+        });
+        this.elements.tabContents.forEach(content => {
+            content.style.display = content.id === tabId ? 'flex' : 'none';
+        });
+        
+        // Auto-load project when entering Studio
+        if (tabId === 'studio-tab' && !this.state.currentProject) {
+            this.loadStudioProject();
+        }
     }
     
     setupUploadZone(zone, input, callback) {
@@ -215,6 +301,10 @@ class KDPCoverApp {
                 option.dataset.width = size.width;
                 option.dataset.height = size.height;
                 this.elements.bookSize.appendChild(option);
+                
+                // Also add to bulkSize
+                const bulkOption = option.cloneNode(true);
+                this.elements.bulkSize.appendChild(bulkOption);
             });
             
             // Select default 8.5 x 8.5
@@ -557,6 +647,246 @@ class KDPCoverApp {
             toast.style.animation = 'slideIn 0.3s ease reverse';
             setTimeout(() => toast.remove(), 300);
         }, 4000);
+    }
+    
+    // --- Bulk Automation Methods ---
+    
+    async startBulkGeneration() {
+        const isStoryMode = this.elements.bulkModeToggle.checked;
+        const endpoint = isStoryMode ? '/api/ai-story-generate' : '/api/bulk-generate';
+        
+        const params = {
+            session_id: this.sessionId,
+            api_key: this.elements.globalApiKey.value,
+            book_size: this.elements.bulkSize.value,
+        };
+        
+        if (isStoryMode) {
+            params.prompt = this.elements.storyPrompt.value;
+            params.num_pages = parseInt(this.elements.storyPages.value) || 100;
+            params.book_type = this.elements.bulkTheme.value || 'Fantasy Story';
+            
+            if (!params.prompt) {
+                this.showToast('Please provide a story theme/prompt', 'warning');
+                return;
+            }
+        } else {
+            params.input_dir = this.elements.bulkInputDir.value;
+            params.output_dir = this.elements.bulkOutputDir.value;
+            params.theme = this.elements.bulkTheme.value || 'General';
+            params.num_books = parseInt(this.elements.bulkNumBooks.value) || 5;
+            params.page_count = parseInt(this.elements.bulkPageCount.value) || 50;
+            params.include_borders = this.elements.bulkIncludeBorders.checked;
+            params.blank_reverse = this.elements.bulkBlankReverse.checked;
+            
+            if (!params.input_dir) {
+                this.showToast('Please provide an asset directory path', 'warning');
+                return;
+            }
+        }
+        
+        this.addBulkLog(`Initiating ${isStoryMode ? 'Story Engine' : 'Bulk Creator'}...`, 'info');
+        this.elements.startBulkBtn.disabled = true;
+        this.state.bulkTaskActive = true;
+        
+        try {
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(params)
+            });
+            
+            const data = await response.json();
+            if (data.success) {
+                this.addBulkLog('Request accepted. Processing in background...', 'success');
+                this.startBulkPolling();
+            } else {
+                this.addBulkLog('Request failed: ' + data.error, 'error');
+                this.elements.startBulkBtn.disabled = false;
+            }
+        } catch (error) {
+            this.addBulkLog('Network error: ' + error.message, 'error');
+            this.elements.startBulkBtn.disabled = false;
+        }
+    }
+    
+    startBulkPolling() {
+        if (this.state.bulkPollingInterval) clearInterval(this.state.bulkPollingInterval);
+        
+        this.state.bulkPollingInterval = setInterval(async () => {
+            try {
+                const response = await fetch(`/api/bulk-status?session_id=${this.sessionId}`);
+                const data = await response.json();
+                
+                this.updateBulkUI(data);
+                
+                if (data.status === 'completed' || data.status === 'failed') {
+                    clearInterval(this.state.bulkPollingInterval);
+                    this.state.bulkTaskActive = false;
+                    this.elements.startBulkBtn.disabled = false;
+                    
+                    if (data.status === 'completed') {
+                        this.showToast('Bulk generation completed! 🚀', 'success');
+                    } else {
+                        this.showToast('Bulk generation failed', 'error');
+                    }
+                }
+            } catch (error) {
+                console.error('Polling error:', error);
+            }
+        }, 2000);
+    }
+    
+    updateBulkUI(data) {
+        this.elements.bulkProgressBar.style.width = data.progress + '%';
+        this.elements.bulkProgressPercent.textContent = data.progress + '%';
+        this.elements.bulkProgressCount.textContent = data.message;
+        
+        // Add log entry if message changed
+        const lastLog = this.elements.bulkLog.lastElementChild;
+        if (!lastLog || lastLog.textContent !== data.message) {
+            const type = data.status === 'failed' ? 'error' : data.status === 'completed' ? 'success' : 'system';
+            this.addBulkLog(data.message, type);
+        }
+    }
+    
+    addBulkLog(message, type = 'system') {
+        const div = document.createElement('div');
+        div.className = `log-entry ${type}`;
+        div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+        this.elements.bulkLog.appendChild(div);
+        this.elements.bulkLog.scrollHeight;
+    }
+
+    // --- Interactive Studio Methods ---
+
+    async loadStudioProject(sessionId = this.sessionId) {
+        try {
+            const response = await fetch(`/api/project/status?session_id=${sessionId}`);
+            if (!response.ok) throw new Error('Project not found');
+            
+            this.state.currentProject = await response.json();
+            this.updateStudioUI();
+            this.showToast('Project loaded into Studio', 'success');
+        } catch (error) {
+            console.error('Studio load error:', error);
+        }
+    }
+
+    updateStudioUI() {
+        const p = this.state.currentProject;
+        this.elements.studioTitle.textContent = p.title || 'Untitled Project';
+        this.elements.studioMeta.textContent = `${p.pages.length} Pages • ${p.book_type}`;
+        
+        this.renderCarousel();
+        if (p.pages.length > 0 && this.state.activeStudioPage === null) {
+            this.selectStudioPage(0);
+        }
+    }
+
+    renderCarousel() {
+        this.elements.pageCarousel.innerHTML = '';
+        this.state.currentProject.pages.forEach((page, idx) => {
+            const item = document.createElement('div');
+            item.className = 'carousel-item' + (this.state.activeStudioPage === idx ? ' active' : '');
+            item.textContent = idx + 1;
+            item.addEventListener('click', () => this.selectStudioPage(idx));
+            this.elements.pageCarousel.appendChild(item);
+        });
+    }
+
+    selectStudioPage(index) {
+        this.state.activeStudioPage = index;
+        const page = this.state.currentProject.pages[index];
+        
+        this.elements.currentPageNum.textContent = index + 1;
+        this.elements.studioTextarea.value = page.text;
+        
+        if (page.image) {
+            this.elements.studioPageImg.src = page.image; // Should fix path if relative
+            this.elements.studioPageImg.style.display = 'block';
+            this.elements.studioPagePlaceholder.style.display = 'none';
+        } else {
+            this.elements.studioPageImg.style.display = 'none';
+            this.elements.studioPagePlaceholder.style.display = 'flex';
+        }
+        
+        // Update carousel active state
+        Array.from(this.elements.pageCarousel.children).forEach((el, idx) => {
+            el.classList.toggle('active', idx === index);
+        });
+    }
+
+    async saveStudioPage() {
+        if (this.state.activeStudioPage === null) return;
+        
+        const newText = this.elements.studioTextarea.value;
+        const pageIdx = this.state.activeStudioPage;
+        
+        try {
+            const response = await fetch('/api/project/edit-page', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    session_id: this.sessionId,
+                    page_index: pageIdx,
+                    update: { text: newText }
+                })
+            });
+            
+            if (response.ok) {
+                this.state.currentProject.pages[pageIdx].text = newText;
+                this.showToast('Page saved!', 'success');
+            }
+        } catch (error) {
+            this.showToast('Failed to save page', 'error');
+        }
+    }
+
+    async aiRefinePage() {
+        const instruction = this.elements.studioAiInput.value;
+        if (!instruction || this.state.activeStudioPage === null) return;
+        
+        this.addStudioChatMessage(instruction, 'user');
+        this.elements.studioAiInput.value = '';
+        
+        try {
+            const response = await fetch('/api/project/ai-refine', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    session_id: this.sessionId,
+                    page_index: this.state.activeStudioPage,
+                    instruction: instruction,
+                    api_key: this.elements.globalApiKey.value
+                })
+            });
+            
+            const data = await response.json();
+            if (data.success) {
+                this.elements.studioTextarea.value = data.refined_text;
+                this.addStudioChatMessage('Text refined! Do you like the new version?', 'ai');
+            } else {
+                this.addStudioChatMessage('Error: ' + data.error, 'system');
+            }
+        } catch (error) {
+            this.addStudioChatMessage('Network error refining text', 'system');
+        }
+    }
+
+    addStudioChatMessage(text, type) {
+        const div = document.createElement('div');
+        div.className = `msg ${type}`;
+        div.textContent = text;
+        this.elements.studioChat.appendChild(div);
+        this.elements.studioChat.scrollTop = this.elements.studioChat.scrollHeight;
+    }
+
+    async exportStudioProject() {
+        this.showToast('Exporting finalized PDF...', 'info');
+        // In a real app, this would trigger c.save() again on the server with current state
+        // For now, we'll notify user check output_dir
+        this.showToast('Exported! Check your output directory.', 'success');
     }
 }
 

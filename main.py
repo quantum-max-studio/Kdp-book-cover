@@ -27,6 +27,7 @@ from image_processor import ImageProcessor, validate_image
 from pdf_generator import PDFGenerator
 from cover_calculator import KDPCoverCalculator, get_paper_types, PAPER_TYPES
 from cover_generator import CoverGenerator
+from ai_agent import AIBookAgent
 
 
 class ImagePlaceholder(tk.Frame):
@@ -211,6 +212,14 @@ class KDPBookCreator:
         self.paper_type = tk.StringVar(value="White Paper")
         self.page_count = tk.IntVar(value=50)
         
+        # AI variables
+        self.ai_api_key = tk.StringVar(value="")
+        self.ai_prompt = tk.StringVar(value="")
+        self.ai_book_type = tk.StringVar(value="Story Book")
+        self.ai_page_count = tk.IntVar(value=24)
+        self.ai_font = tk.StringVar(value="Helvetica")
+        self.ai_agent = AIBookAgent()
+        
         # Build UI
         self.setup_styles()
         self.create_widgets()
@@ -250,6 +259,11 @@ class KDPBookCreator:
         self.cover_frame = ttk.Frame(self.notebook, padding=10)
         self.notebook.add(self.cover_frame, text="📕 Cover Creator")
         self.create_cover_tab()
+        
+        # AI Generator Tab (New)
+        self.ai_frame = ttk.Frame(self.notebook, padding=10)
+        self.notebook.add(self.ai_frame, text="🤖 AI Generator")
+        self.create_ai_tab()
         
         # Bottom bar
         self.create_bottom_bar(main_frame)
@@ -488,7 +502,144 @@ class KDPBookCreator:
         
         ttk.Button(preview_frame, text="📕 Generate Cover PDF", command=self.generate_cover_pdf, style='Generate.TButton').pack(fill=tk.X, pady=5)
         
-    def create_bottom_bar(self, parent):
+    def create_ai_tab(self):
+        # AI tab layout
+        container = ttk.PanedWindow(self.ai_frame, orient=tk.HORIZONTAL)
+        container.pack(fill=tk.BOTH, expand=True)
+        
+        # Left side - Controls
+        controls = ttk.LabelFrame(container, text="⚙️ AI Settings", padding=15)
+        container.add(controls, weight=1)
+        
+        ttk.Label(controls, text="Gemini API Key:", style='Header.TLabel').pack(anchor=tk.W)
+        ttk.Entry(controls, textvariable=self.ai_api_key, show="*", width=40).pack(fill=tk.X, pady=(5, 15))
+        
+        ttk.Label(controls, text="What is this book about? (Your Prompt):", style='Header.TLabel').pack(anchor=tk.W)
+        self.ai_prompt_text = tk.Text(controls, height=6, font=('Segoe UI', 10), wrap=tk.WORD)
+        self.ai_prompt_text.pack(fill=tk.X, pady=(5, 15))
+        
+        row1 = ttk.Frame(controls)
+        row1.pack(fill=tk.X, pady=5)
+        
+        ttk.Label(row1, text="Book Type:", style='Header.TLabel').pack(side=tk.LEFT)
+        ttk.Combobox(row1, textvariable=self.ai_book_type, values=["Story Book", "Bedtime Story", "Text/Novel", "Anime", "Coloring Book Theme"], state='readonly', width=20).pack(side=tk.LEFT, padx=10)
+        
+        row2 = ttk.Frame(controls)
+        row2.pack(fill=tk.X, pady=5)
+        
+        ttk.Label(row2, text="Page Count:", style='Header.TLabel').pack(side=tk.LEFT)
+        ttk.Spinbox(row2, from_=24, to=200, textvariable=self.ai_page_count, width=10).pack(side=tk.LEFT, padx=10)
+        
+        ttk.Separator(controls, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=15)
+        
+        ttk.Button(controls, text="🚀 START AI GENERATION", command=self.start_ai_generation, style='Generate.TButton').pack(fill=tk.X, pady=10)
+        
+        # Right side - Results
+        results = ttk.LabelFrame(container, text="📝 Generated KDP Details", padding=15)
+        container.add(results, weight=2)
+        
+        ttk.Label(results, text="Book Title:", style='Header.TLabel').pack(anchor=tk.W)
+        self.ai_title_out = ttk.Entry(results, font=('Segoe UI', 11, 'bold'))
+        self.ai_title_out.pack(fill=tk.X, pady=(5, 10))
+        
+        ttk.Label(results, text="Description:", style='Header.TLabel').pack(anchor=tk.W)
+        self.ai_desc_out = tk.Text(results, height=10, font=('Segoe UI', 10), wrap=tk.WORD)
+        self.ai_desc_out.pack(fill=tk.X, pady=(5, 10))
+        
+        ttk.Label(results, text="Keywords & Tags:", style='Header.TLabel').pack(anchor=tk.W)
+        self.ai_tags_out = ttk.Entry(results)
+        self.ai_tags_out.pack(fill=tk.X, pady=(5, 10))
+        
+        ttk.Button(results, text="📋 Copy All Details", command=self.copy_ai_details).pack(anchor=tk.E)
+
+    def start_ai_generation(self):
+        key = self.ai_api_key.get()
+        prompt = self.ai_prompt_text.get("1.0", tk.END).strip()
+        
+        if not key:
+            messagebox.showwarning("API Key Missing", "Please enter your Gemini API Key.")
+            return
+        if not prompt:
+            messagebox.showwarning("Prompt Missing", "Tell the AI what the book is about!")
+            return
+            
+        self.ai_agent = AIBookAgent(key)
+        self.status_label.config(text="AI is thinking...")
+        self.progress_var.set(10)
+        
+        threading.Thread(target=self._ai_generation_thread, args=(prompt, self.ai_book_type.get(), self.ai_page_count.get())).start()
+
+    def _ai_generation_thread(self, prompt, btype, pages):
+        try:
+            # 1. Listing Details
+            self.root.after(0, lambda: self.status_label.config(text="Generating KDP listing details..."))
+            details = self.ai_agent.generate_listing_details(prompt, btype)
+            self.root.after(0, lambda: self._update_ai_details(details))
+            self.progress_var.set(30)
+            
+            # 2. Content (Story/Text)
+            self.root.after(0, lambda: self.status_label.config(text="Writing the story..."))
+            story_pages = self.ai_agent.generate_story_content(prompt, btype, pages)
+            self.progress_var.set(50)
+            
+            # 3. Images (Anime or Illustrated Story)
+            image_paths = []
+            if btype in ["Anime", "Coloring Book Theme", "Story Book", "Bedtime Story"]:
+                self.root.after(0, lambda: self.status_label.config(text="Generating illustrations..."))
+                img_prompts = self.ai_agent.generate_image_prompts(prompt, btype, pages)
+                
+                temp_dir = os.path.join(tempfile.gettempdir(), f"kdp_ai_{int(time.time())}")
+                os.makedirs(temp_dir, exist_ok=True)
+                
+                for i, p in enumerate(img_prompts):
+                    self.root.after(0, lambda i=i: self.status_label.config(text=f"Downloading image {i+1}/{pages}..."))
+                    img_path = os.path.join(temp_dir, f"page_{i}.png")
+                    if self.ai_agent.download_image(p, img_path, seed=i*10):
+                        image_paths.append(img_path)
+                    self.progress_var.set(50 + (i/pages * 40))
+
+            # 4. Final PDF Assembly
+            self.root.after(0, lambda: self.status_label.config(text="Assembling final PDF..."))
+            size_name = self.selected_size.get()
+            w_in, h_in = get_size_dimensions(size_name)
+            
+            output_pdf = os.path.join(os.path.expanduser("~"), "Desktop", f"AI_Generated_Book_{int(time.time())}.pdf")
+            
+            success, msg = self.generator.generate_ai_book(
+                output_pdf, w_in, h_in, btype, story_pages, image_paths, 
+                progress_callback=lambda c, t, s: self.root.after(0, lambda: self.status_label.config(text=s))
+            )
+            
+            if success:
+                self.root.after(0, lambda: self.progress_var.set(100))
+                self.root.after(0, lambda: messagebox.showinfo("Success!", f"Book fully generated and saved to Desktop!\n\n{msg}"))
+                self.root.after(0, lambda: os.startfile(output_pdf))
+            else:
+                self.root.after(0, lambda: messagebox.showerror("PDF Error", msg))
+                
+        except Exception as e:
+            self.root.after(0, lambda: messagebox.showerror("AI Error", str(e)))
+            self.root.after(0, lambda: self.status_label.config(text="Error occurred"))
+
+    def _update_ai_details(self, details):
+        self.ai_title_out.delete(0, tk.END)
+        self.ai_title_out.insert(0, details.get('title', ''))
+        
+        self.ai_desc_out.delete("1.0", tk.END)
+        self.ai_desc_out.insert("1.0", details.get('description', ''))
+        
+        tags = ", ".join(details.get('keywords', []))
+        self.ai_tags_out.delete(0, tk.END)
+        self.ai_tags_out.insert(0, tags)
+
+    def copy_ai_details(self):
+        title = self.ai_title_out.get()
+        desc = self.ai_desc_out.get("1.0", tk.END)
+        tags = self.ai_tags_out.get()
+        all_text = f"TITLE: {title}\n\nDESCRIPTION:\n{desc}\n\nKEYWORDS: {tags}"
+        self.root.clipboard_clear()
+        self.root.clipboard_append(all_text)
+        messagebox.showinfo("Copied", "KDP details copied to clipboard!")
         bottom = ttk.Frame(parent)
         bottom.pack(fill=tk.X, pady=(10, 0))
         

@@ -140,6 +140,35 @@ body::before {
     font-size: 1.5rem;
 }
 
+.header-api-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    background: var(--surface-card);
+    padding: 0 var(--space-md);
+    border-radius: var(--radius-full);
+    border: 1px solid var(--border-subtle);
+    height: 40px;
+    width: 300px;
+}
+
+.header-api-bar .api-icon {
+    font-size: 1.1rem;
+}
+
+.header-api-bar input {
+    background: transparent;
+    border: none;
+    padding: 0;
+    height: 100%;
+    flex: 1;
+}
+
+.header-api-bar input:focus {
+    box-shadow: none;
+    border: none;
+}
+
 .logo h1 {
     font-size: var(--font-size-lg);
     font-weight: 600;
@@ -798,5 +827,339 @@ input[type="color"]::-webkit-color-swatch {
     
     .info-card {
         min-width: 100%;
+    }
+}
+
+/* ========================================
+   New Features: Tab Navigation & Bulk Automation
+   ======================================== */
+
+.tab-navigation {
+    display: flex;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-lg) 0;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.tab-btn {
+    padding: var(--space-sm) var(--space-xl);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.tab-btn:hover {
+    color: var(--text-primary);
+    background: var(--surface-glass);
+}
+
+.tab-btn.active {
+    color: var(--accent-primary);
+    border-bottom-color: var(--accent-primary);
+    background: var(--surface-glass-active);
+}
+
+/* Bulk Progress Panel */
+.bulk-progress-panel {
+    background: var(--surface-glass);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: var(--space-xl);
+    margin-bottom: var(--space-xl);
+}
+
+.bulk-progress-panel h2 {
+    margin-bottom: var(--space-lg);
+    font-size: var(--font-size-lg);
+}
+
+.progress-container {
+    margin-bottom: var(--space-xl);
+}
+
+.progress-bar-bg {
+    height: 12px;
+    background: var(--bg-tertiary);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: var(--space-sm);
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-primary), var(--accent-success));
+    width: 0%;
+    transition: width var(--transition-slow);
+    box-shadow: 0 0 10px var(--accent-primary-glow);
+}
+
+.progress-stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+/* Bulk Log */
+.bulk-log {
+    background: var(--bg-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    height: 200px;
+    overflow-y: auto;
+    padding: var(--space-md);
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: var(--font-size-xs);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.log-entry {
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.log-entry.system { color: var(--text-tertiary); }
+.log-entry.info { color: var(--accent-primary); }
+.log-entry.success { color: var(--accent-success); }
+.log-entry.error { color: var(--accent-error); }
+
+/* Bulk Info Cards */
+.bulk-info-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--space-lg);
+}
+
+.bulk-info-cards .info-card h3 {
+    font-size: var(--font-size-sm);
+    margin-bottom: var(--space-sm);
+    color: var(--accent-primary);
+}
+
+.btn-full {
+    width: 100%;
+    padding: var(--space-md);
+    font-size: var(--font-size-base);
+}
+
+.checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    cursor: pointer;
+}
+
+.checkbox-group input {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+/* ========================================
+   Interactive Studio & Page Editor
+   ======================================== */
+
+.studio-center {
+    gap: var(--space-xl);
+}
+
+.page-editor-container {
+    flex: 1;
+    background: var(--surface-glass);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.editor-header {
+    padding: var(--space-md) var(--space-lg);
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--surface-glass-hover);
+}
+
+.editor-header h2 {
+    font-size: var(--font-size-base);
+    color: var(--accent-primary);
+}
+
+.editor-workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-xl);
+    padding: var(--space-xl);
+    min-height: 0;
+}
+
+.page-preview-box {
+    background: var(--bg-primary);
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+}
+
+.studio-page-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+    color: var(--text-muted);
+}
+
+.studio-page-placeholder span { font-size: 3rem; opacity: 0.2; }
+
+#studioPageImg {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    box-shadow: var(--shadow-lg);
+}
+
+.text-editor-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+}
+
+.text-editor-box label {
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+#studioTextarea {
+    flex: 1;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: var(--space-lg);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    line-height: 1.6;
+    resize: none;
+    transition: border-color var(--transition-fast);
+}
+
+#studioTextarea:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+}
+
+/* Carousel */
+.carousel-container {
+    height: 120px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: var(--space-md);
+    overflow-x: auto;
+    display: flex;
+    align-items: center;
+}
+
+.carousel-track {
+    display: flex;
+    gap: var(--space-md);
+    padding: 0 var(--space-md);
+}
+
+.carousel-item {
+    min-width: 70px;
+    height: 90px;
+    background: var(--bg-tertiary);
+    border: 2px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    color: var(--text-tertiary);
+    transition: all var(--transition-fast);
+    position: relative;
+    user-select: none;
+}
+
+.carousel-item:hover {
+    border-color: var(--text-muted);
+    transform: translateY(-2px);
+}
+
+.carousel-item.active {
+    border-color: var(--accent-primary);
+    background: var(--surface-glass-active);
+    color: var(--accent-primary);
+    box-shadow: 0 0 15px var(--accent-primary-glow);
+}
+
+/* AI Chat Box */
+.ai-chat-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    height: 250px;
+}
+
+.chat-messages {
+    flex: 1;
+    background: var(--bg-primary);
+    border-radius: var(--radius-md);
+    padding: var(--space-md);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    font-size: var(--font-size-xs);
+}
+
+.msg {
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
+    max-width: 90%;
+}
+
+.msg.system { background: var(--bg-tertiary); color: var(--text-tertiary); font-style: italic; }
+.msg.user { background: var(--accent-primary); color: white; align-self: flex-end; }
+.msg.ai { background: var(--surface-glass-active); color: var(--text-primary); align-self: flex-start; border: 1px solid var(--border-subtle); }
+
+.chat-input-wrapper {
+    display: flex;
+    gap: var(--space-xs);
+}
+
+#studioAiInput {
+    flex: 1;
+    background: var(--bg-tertiary);
+}
+
+.btn-icon-only {
+    width: 42px;
+    padding: 0;
+}
+
+@media (max-width: 768px) {
+    .editor-workspace {
+        grid-template-columns: 1fr;
+    }
+    .page-preview-box {
+        height: 300px;
     }
 }

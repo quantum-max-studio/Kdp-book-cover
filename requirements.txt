@@ -2,3 +2,7 @@ Pillow>=10.0.0
 reportlab>=4.0.0
 Flask>=3.0.0
 gunicorn>=21.0.0
+google-generativeai
+requests
+pywebview>=5.0.0
+pyinstaller>=6.5.0

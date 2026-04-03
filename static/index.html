@@ -16,6 +16,12 @@
                 <span class="logo-icon">📚</span>
                 <h1>KDP Cover Creator</h1>
             </div>
+            
+            <div class="header-api-bar">
+                <span class="api-icon">🔑</span>
+                <input type="password" id="globalApiKey" placeholder="Enter Gemini API Key..." title="Required for AI Story & Bulk Metadata features" />
+            </div>
+
             <div class="header-actions">
                 <button class="btn btn-ghost" id="clearBtn">
                     <span>🗑️</span> Clear All
@@ -26,8 +32,15 @@
             </div>
         </header>
 
+        <!-- Tab Navigation -->
+        <nav class="tab-navigation">
+            <button class="tab-btn active" data-tab="single-tab">📕 Single Cover</button>
+            <button class="tab-btn" data-tab="bulk-tab">🚀 Bulk Automation</button>
+            <button class="tab-btn" data-tab="studio-tab">🎨 Interactive Studio</button>
+        </nav>
+
         <!-- Main Content -->
-        <main class="main-content">
+        <main class="main-content tab-content active" id="single-tab">
             <!-- Sidebar - Settings Panel -->
             <aside class="sidebar">
                 <!-- Template Upload Section -->
@@ -212,6 +225,186 @@
                         <span>Download PDF</span>
                         <span class="btn-subtitle">300 DPI Print-Ready</span>
                     </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Bulk Automation Content -->
+        <main class="main-content tab-content" id="bulk-tab" style="display: none;">
+            <aside class="sidebar">
+                <section class="panel">
+                    <h2 class="panel-title"><span>📂</span> Asset Source</h2>
+                    <div class="form-group">
+                        <label for="bulkInputDir">Asset Directory (Gig Folder)</label>
+                        <input type="text" id="bulkInputDir" placeholder="e.g. D:\Assets\ColoringBook">
+                        <span class="form-hint">Absolute path to your image assets</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="bulkOutputDir">Output Directory</label>
+                        <input type="text" id="bulkOutputDir" placeholder="e.g. D:\KDP_Generated">
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h2 class="panel-title"><span>🤖</span> AI & Theme</h2>
+                    <div class="form-group">
+                        <label for="bulkTheme">Book Theme / Niche</label>
+                        <input type="text" id="bulkTheme" placeholder="e.g. Cute Kawaii Animals">
+                    </div>
+                    <div class="form-group">
+                        <label for="bulkNumBooks">Number of Unique Books</label>
+                        <input type="number" id="bulkNumBooks" value="5" min="1" max="100">
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h2 class="panel-title"><span>📐</span> Batch Settings</h2>
+                    <div class="form-group checkbox-group">
+                        <input type="checkbox" id="bulkModeToggle">
+                        <label for="bulkModeToggle">Enable AI Story Generator</label>
+                    </div>
+                    
+                    <div id="bulkStandardSettings">
+                        <div class="form-group">
+                            <label for="bulkPageCount">Pages per Book</label>
+                            <input type="number" id="bulkPageCount" value="50" min="24" max="500">
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="bulkIncludeBorders" checked>
+                            <label for="bulkIncludeBorders">Generate Decorative Borders</label>
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="bulkBlankReverse" checked>
+                            <label for="bulkBlankReverse">Blank Reverse (Coloring Book Mode)</label>
+                        </div>
+                    </div>
+
+                    <div id="bulkStorySettings" style="display: none;">
+                        <div class="form-group">
+                            <label for="storyPrompt">Story Theme / Prompt</label>
+                            <input type="text" id="storyPrompt" placeholder="e.g. Galaxy Wizard Adventure">
+                        </div>
+                        <div class="form-group">
+                            <label for="storyPages">Target Length (Pages)</label>
+                            <input type="number" id="storyPages" value="100" min="24" max="250">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bulkSize">Format/Size</label>
+                        <select id="bulkSize">
+                            <!-- Populated from kdp_sizes -->
+                        </select>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <button class="btn btn-primary btn-full" id="startBulkBtn">
+                        <span>🚀</span> Start Bulk Generation
+                    </button>
+                </section>
+            </aside>
+
+            <section class="preview-area">
+                <div class="bulk-progress-panel">
+                    <h2>Bulk Generation Progress</h2>
+                    <div class="progress-container">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="bulkProgressBar" style="width: 0%;"></div>
+                        </div>
+                        <div class="progress-stats">
+                            <span id="bulkProgressPercent">0%</span>
+                            <span id="bulkProgressCount">Book 0 of 0</span>
+                        </div>
+                    </div>
+                    <div class="bulk-log" id="bulkLog">
+                        <div class="log-entry system">Ready to start bulk automation...</div>
+                    </div>
+                </div>
+
+                <div class="bulk-info-cards">
+                    <div class="info-card checklist-card">
+                        <h3>✅ KDP Ready Checklist</h3>
+                        <ul class="checklist">
+                            <li><input type="checkbox" checked disabled> 300 DPI High Resolution</li>
+                            <li><input type="checkbox" checked disabled> CMYK Color Space</li>
+                            <li><input type="checkbox" checked disabled> Embedded Fonts</li>
+                            <li><input type="checkbox" id="checkBleed"> 0.125" Bleed Applied</li>
+                            <li><input type="checkbox" id="checkMargins"> Gutter Margins Verified</li>
+                        </ul>
+                    </div>
+                    <div class="info-card">
+                        <h3>1000s of Formats</h3>
+                        <p>Each book uses randomized border styles, layouts, and font pairings.</p>
+                    </div>
+                    <div class="info-card">
+                        <h3>AI Metadata</h3>
+                        <p>API generates unique titles, descriptions, and categories for each book.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Interactive Studio Content -->
+        <main class="main-content tab-content" id="studio-tab" style="display: none;">
+            <aside class="sidebar studio-sidebar">
+                <section class="panel">
+                    <h2 class="panel-title"><span>📂</span> Project</h2>
+                    <div class="project-info">
+                        <h3 id="studioTitle">Untitled Project</h3>
+                        <p id="studioMeta">0 Pages • Fantasy</p>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h2 class="panel-title"><span>🤖</span> AI Edit Assistant</h2>
+                    <div class="ai-chat-box">
+                        <div class="chat-messages" id="studioChat">
+                            <div class="msg system">I can help you rewrite or re-illustrate this page.</div>
+                        </div>
+                        <div class="chat-input-wrapper">
+                            <input type="text" id="studioAiInput" placeholder="e.g. 'Make it more scary'">
+                            <button class="btn btn-primary btn-icon-only" id="studioAiBtn">✨</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <button class="btn btn-ghost btn-full" id="exportProjectBtn">
+                        <span>📥</span> Export Final PDF
+                    </button>
+                </section>
+            </aside>
+
+            <section class="preview-area studio-center">
+                <div class="page-editor-container">
+                    <div class="editor-header">
+                        <h2>Editing Page <span id="currentPageNum">1</span></h2>
+                    </div>
+                    
+                    <div class="editor-workspace">
+                        <div class="page-preview-box">
+                            <div class="studio-page-placeholder" id="studioPagePlaceholder">
+                                <span>📄</span>
+                                <p>Select a page to edit</p>
+                            </div>
+                            <img id="studioPageImg" src="" alt="Page Preview" style="display: none;">
+                        </div>
+                        
+                        <div class="text-editor-box">
+                            <label for="studioTextarea">Page Text Content</label>
+                            <textarea id="studioTextarea" placeholder="Enter page text..."></textarea>
+                            <div class="editor-actions">
+                                <button class="btn btn-primary" id="savePageBtn">💾 Save Page</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="carousel-container">
+                    <div class="carousel-track" id="pageCarousel">
+                        <!-- Populated by JS -->
+                    </div>
                 </div>
             </section>
         </main>
